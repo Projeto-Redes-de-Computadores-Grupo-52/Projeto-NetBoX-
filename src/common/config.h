@@ -21,6 +21,9 @@
 #define PORT_MIN 1
 #define PORT_MAX 65535
 
+// PEER SEERVER
+#define BACKLOG_SIZE 5  // It's the size of the waiting queue (The maximum of connections that can be at wait for the server accept())
+
 // PROTOCOL LIMITS
 #define UID_SIZE 6
 #define PWD_SIZE 8
@@ -30,7 +33,8 @@
 
 // TIMEOUTS AND RETRANSMISSION
 #define UDP_TIMEOUT_SEC 5
-#define UDP_MAX_TRIES 3
+#define UDP_MAX_TRIES 
 #define TCP_TIMEOUT_SEC 5
+
 
 #endif /* CONFIG_H */
