@@ -16,11 +16,13 @@
 #include <netdb.h>      // struct addrinfo, freeaddrinfo
 #include <errno.h>      // errno, EINTR
 #include <arpa/inet.h>  // INET_ADDRSTRLEN
+#include <sys/select.h> // select()
 
 #include "common/validation.h" // check_port
 
 #include "common/config.h"              // BUF_SIZE, DSIP_1, DSPORT, PORT_MIN/MAX
 #include "client/commands.h"            // login, logout, publish, ...
+#include "server/peer_server.h"         // Header of the servers functions (peer_server_open), (peer_server_handle)
 #include "client/network/udp_client.h"  // udp_open
 
 // help message for user application start
@@ -189,6 +191,8 @@ static int run_command(Ctx *c, const char *cmd, const char *line) {
 int main(int argc, char *argv[]) {
 
     int fd;                 // UDP socket
+    int fd_listener;        // Socket that listen for other peers connections
+    fd_set set_of_fds;      // A structure type that can represent a set of file descriptors. (Used to the select)
     struct addrinfo *res;   // resolved DS address
 
     char buffer[BUF_SIZE+1];    // full line given by user
@@ -247,6 +251,18 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    // Calls the function peer_server_open (Stores the return which is a socket into the variable fd_listener)
+    fd_listener = peer_server_open(peerport_s);
+
+    if (fd_listener == -1) { // In case of error
+        freeaddrinfo(res);
+        close(fd);
+        return 1;
+    }
+
+    int nfds = fd_listener + 1; // The biggest fd watched + 1 (The fd_listener is always bigger than the stdin(0))
+
+
     // structure with app state (socket, UID, password...)
     // fd and res only exist after udp_open, so the context is built here
     Ctx ctx = { .ip = ip, .port = port_s, .peerport = peerport_s };
@@ -260,6 +276,14 @@ int main(int argc, char *argv[]) {
     while (!got_sigint) {
         printf("> ");
         fflush(stdout); // the prompt has no '\n', so it must be flushed
+
+        // Prep the fd_set
+        FD_ZERO(&set_of_fds);
+        FD_SET(STDIN_FILENO, &set_of_fds);
+        FD_SET(fd_listener, &set_of_fds);
+
+        
+
 
         if (fgets(buffer, sizeof(buffer), stdin) == NULL) { // read line
             if (errno == EINTR) {   // interrupted by a signal, not EOF
@@ -288,5 +312,6 @@ int main(int argc, char *argv[]) {
 
     freeaddrinfo(res); // allocated by getaddrinfo in udp_open
     close(fd);
+    close(fd_listener);
     return 0;
 }
