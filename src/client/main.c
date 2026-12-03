@@ -283,20 +283,45 @@ int main(int argc, char *argv[]) {
         FD_SET(fd_listener, &set_of_fds);
 
         
-
-
-        if (fgets(buffer, sizeof(buffer), stdin) == NULL) { // read line
-            if (errno == EINTR) {   // interrupted by a signal, not EOF
-                clearerr(stdin);    // otherwise the next fgets fails immediately 
-                if (got_sigint) { printf("\n"); break; }
-                continue;           // some other signal: just ask again
+        // select () it will wait for inputs, stdin or a connection request
+        int fds_ready = select(nfds, &set_of_fds, NULL, NULL, NULL); // Doesnt watch write(NULL), exceptions(NULL), and timeout(NULL)
+        
+        if(fds_ready == -1) { // In case of error
+            if(errno == EINTR){
+                if (got_sigint) { printf("\n"); break; } // In case of Ctrl + C
+                continue;
+                
             }
-            break; // Ctrl+D (EOF) or read error
+            // In any other case of error
+            else{ // EINVAL -> Invalid nfds ENOMEM -> Unable to allocate memory  EBADF -> Invalid file descriptor
+                perror("Select failed");
+                break;
+            }
         }
 
-        // read command
-        if (sscanf(buffer, "%s", cmd) != 1) continue;   // empty line
-        if (run_command(&ctx, cmd, buffer)) break;      // exit
+        // IF the select gets a keyboard interection
+        if (FD_ISSET(STDIN_FILENO,&set_of_fds)){
+
+            if (fgets(buffer, sizeof(buffer), stdin) == NULL) { // read line
+                if (errno == EINTR) {   // interrupted by a signal, not EOF
+                    clearerr(stdin);    // otherwise the next fgets fails immediately 
+                    if (got_sigint) { printf("\n"); break; }
+                    continue;           // some other signal: just ask again
+                }
+                break; // Ctrl+D (EOF) or read error
+            }
+
+            // read command
+            if (sscanf(buffer, "%s", cmd) != 1) continue;   // empty line
+            if (run_command(&ctx, cmd, buffer)) break;      // exit
+        }
+
+        // In case of connection request
+        if (FD_ISSET(fd_listener, &set_of_fds)) {
+
+            peer_server_handle(fd_listener);
+        }
+
     }
 
     // CLEANUP
