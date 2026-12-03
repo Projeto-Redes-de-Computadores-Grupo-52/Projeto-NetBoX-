@@ -146,6 +146,7 @@ static int cmd_exit(Ctx *c, const char *line) {
     return 1; // quit
 }
 
+/*
 // TEMPORARY (testing only), "where" is not a keyboard command
 // used internally by "get". Remove with the table entry
 static int cmd_where(Ctx *c, const char *line) {
@@ -158,6 +159,7 @@ static int cmd_where(Ctx *c, const char *line) {
         printf("Peer at %s:%s\n", ip, port);
     return 0;
 }
+*/
 
 // command table: exact name match (so "logoutxyz" is not "logout")
 // adding a command = one handler + one line here
@@ -172,7 +174,7 @@ static const struct {
     {"remove", cmd_remove},
     {"list", cmd_list},
     {"versions", cmd_versions},
-    {"where", cmd_where}, // TEMPORARY - remove before the final version
+    //{"where", cmd_where}, // TEMPORARY - remove before the final version
     {"get", cmd_get},
     {"exit", cmd_exit},
 };
