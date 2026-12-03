@@ -104,6 +104,28 @@ The client does not depend on a final `\n` after the file data (it accepts it, b
 - **select():** the main loop waits on stdin and on the listening socket, so the user can type commands while other peers download files.
 - **get:** versions are fetched from the DS (`VRS`), the user picks a UID if there are several, the DS is asked for the peer address (`WHR`), and the file is downloaded to `filename.tmp` and renamed only after a complete transfer, so an existing file is never corrupted by a failed download.
 
+## Testing
+
+All tests were done manually (there are no automated tests), against the course DS and between two instances of the application on the same machine, each one in its own directory with its own peer port.
+
+### DS commands (UDP/TCP)
+
+- `login`, `logout`, `unregister`, `publish`, `remove`, `list` and `versions` against the DS.
+- Wrong number of arguments, invalid fields, commands without a session, repeated `login`, and `remove` of a file published by someone else.
+- Invalid start-up flags (missing `-m`, invalid port).
+- Malformed and unexpected replies, handled without crashing.
+- DS unreachable (`-n 10.255.255.1`): UDP requests are retried up to 3 times with a 5 s timeout each, and TCP requests (`versions`) time out after 5 s. The application reports the failure and stays usable.
+
+### `get` and the peer server
+
+- Normal download between two peers; the copy was compared with `cmp`.
+- File deleted at the peer after publishing: the peer answers `RGT NOK`, the client reports it and leaves no `.tmp` file.
+- Publisher offline: the client shows the versions and does not try to connect.
+- File already present at the destination: it is only replaced after a complete transfer.
+- Peer server queried with `nc` (`GET file`).
+- Download of a larger file from a fake peer (`nc`), and failures during the transfer, which leave any existing file untouched.
+- A connection closed in the middle of a transfer was reviewed in the code (the partial `.tmp` file is removed and the original is kept).
+
 ## Known limitations
 
 - The UDP reply sender address is not checked against the DS.
